@@ -1,0 +1,195 @@
+import { z } from "zod";
+
+// One Zod schema per tool input and output: it gives the TypeScript type, the runtime check
+// and the JSON Schema that the model reads, so the three can never disagree.
+//
+// The notes live in Workers KV, which is a key-value store: a key (the note's id) points to a
+// value (the note as JSON). KV is shared by every copy of the Worker, so a note saved through
+// one copy can be read through another. Nothing is kept in the Worker's memory.
+
+const NOTE_KEY_PREFIX = "note:";
+const PREVIEW_LENGTH = 80;
+
+// An id looks like "2k3j9x1ab7q-3f9a": 11 base-36 characters, a dash and 4 hex characters.
+// The tight pattern rejects a made-up or mistyped id before it touches the database.
+const ID_PATTERN = /^[0-9a-z]{11}-[0-9a-f]{4}$/;
+
+const noteId = z
+	.string()
+	.trim()
+	.regex(ID_PATTERN, "That is not a note id. Real ids come from list_notes or create_note.")
+	.describe("The id of one note, exactly as list_notes or create_note returned it.");
+
+// ---- the note itself -------------------------------------------------------------------
+
+export const noteSchema = z.object({
+	id: z.string().describe("The note's id. Use it with get_note or delete_note."),
+	customer: z.string().describe("Who the note is about, for example 'Ali, Karachi Foods'."),
+	text: z.string().describe("What happened or what was asked."),
+	createdAt: z.string().describe("When the note was saved, in ISO 8601 form (UTC)."),
+});
+export type Note = z.infer<typeof noteSchema>;
+
+// ---- create_note ---------------------------------------------------------------------
+
+export const createNoteInput = z.object({
+	customer: z
+		.string()
+		.trim()
+		.min(1)
+		.max(100)
+		.describe("Who the note is about: the contact and, if known, their company, for example 'Ali, Karachi Foods'."),
+	text: z
+		.string()
+		.trim()
+		.min(1)
+		.max(500)
+		.describe("What happened or what was asked, in one or two sentences, for example 'Wants a price list on Friday.'"),
+});
+export const createNoteOutput = noteSchema;
+
+// ---- list_notes ----------------------------------------------------------------------
+
+export const listNotesInput = z.object({
+	limit: z
+		.number()
+		.int()
+		.min(1)
+		.max(50)
+		.default(20)
+		.describe("The most notes to return. Defaults to 20."),
+	cursor: z
+		.string()
+		.trim()
+		.min(1)
+		.max(500)
+		.optional()
+		.describe("Leave out to start from the newest note. To get the next page, pass the nextCursor of the previous result."),
+});
+
+const noteSummary = z.object({
+	id: z.string().describe("The note's id. Pass it to get_note to read the whole note."),
+	customer: z.string().describe("Who the note is about."),
+	createdAt: z.string().describe("When the note was saved, in ISO 8601 form (UTC)."),
+	preview: z.string().describe("The start of the note's text. Longer notes end with an ellipsis."),
+});
+
+export const listNotesOutput = z.object({
+	notes: z.array(noteSummary).describe("The notes on this page, newest first."),
+	nextCursor: z
+		.string()
+		.optional()
+		.describe("Only present when more notes exist. Pass it as cursor to get the next page."),
+});
+
+// ---- get_note and delete_note --------------------------------------------------------
+
+export const getNoteInput = z.object({ id: noteId });
+export const getNoteOutput = noteSchema;
+
+export const deleteNoteInput = z.object({ id: noteId });
+export const deleteNoteOutput = z.object({
+	id: z.string().describe("The id of the note that was deleted."),
+	deleted: z.literal(true).describe("Always true: the note no longer exists."),
+});
+
+// ---- helpers -------------------------------------------------------------------------
+
+// A tool either gives a value or a message telling the model what to do next. Returning the
+// message (instead of throwing) lets the tool answer with isError, which the model can read.
+export type Result<T> = { ok: true; value: T } | { ok: false; message: string };
+
+const keyFor = (id: string) => `${NOTE_KEY_PREFIX}${id}`;
+
+// KV lists keys in alphabetical order. To get the newest note first, the id starts with
+// (a huge number minus the time), written with a fixed width: a later time gives a smaller
+// number, so it sorts earlier. The 4 random hex characters tell two notes from the same
+// millisecond apart.
+export function newNoteId(now: number = Date.now()): string {
+	const reversedTime = (Number.MAX_SAFE_INTEGER - now).toString(36).padStart(11, "0");
+	const randomBytes = crypto.getRandomValues(new Uint8Array(2));
+	const suffix = Array.from(randomBytes, (byte) => byte.toString(16).padStart(2, "0")).join("");
+	return `${reversedTime}-${suffix}`;
+}
+
+// Whatever KV holds is data, not a promise: check it before using it.
+function readNote(raw: unknown): Note | null {
+	const parsed = noteSchema.safeParse(raw);
+	return parsed.success ? parsed.data : null;
+}
+
+function makePreview(text: string): string {
+	const characters = Array.from(text);
+	return characters.length > PREVIEW_LENGTH
+		? `${characters.slice(0, PREVIEW_LENGTH - 1).join("")}…`
+		: text;
+}
+
+const notFound = (id: string): { ok: false; message: string } => ({
+	ok: false,
+	message: `No note with id "${id}". Call list_notes to see the ids that exist.`,
+});
+
+// ---- the four jobs, each taking the KV namespace as an argument (so a test can pass its own) ----
+
+export async function createNote(
+	kv: KVNamespace,
+	{ customer, text }: z.infer<typeof createNoteInput>,
+	now: number = Date.now(),
+): Promise<Note> {
+	const note: Note = {
+		id: newNoteId(now),
+		customer,
+		text,
+		createdAt: new Date(now).toISOString(),
+	};
+	await kv.put(keyFor(note.id), JSON.stringify(note));
+	return note;
+}
+
+export async function getNote(kv: KVNamespace, id: string): Promise<Result<Note>> {
+	const note = readNote(await kv.get(keyFor(id), { type: "json" }));
+	return note ? { ok: true, value: note } : notFound(id);
+}
+
+export async function deleteNote(
+	kv: KVNamespace,
+	id: string,
+): Promise<Result<z.infer<typeof deleteNoteOutput>>> {
+	// KV deletes a missing key without complaint, so check first: a wrong id should be an error.
+	if (!readNote(await kv.get(keyFor(id), { type: "json" }))) return notFound(id);
+	await kv.delete(keyFor(id));
+	return { ok: true, value: { id, deleted: true } };
+}
+
+export async function listNotes(
+	kv: KVNamespace,
+	{ limit, cursor }: z.infer<typeof listNotesInput>,
+): Promise<Result<z.infer<typeof listNotesOutput>>> {
+	let page: KVNamespaceListResult<unknown, string>;
+	try {
+		page = await kv.list({ prefix: NOTE_KEY_PREFIX, limit, cursor });
+	} catch {
+		// Only a made-up cursor can fail here. Say how to recover instead of throwing.
+		return {
+			ok: false,
+			message: "That cursor is not valid. Leave cursor out to start again from the newest note.",
+		};
+	}
+
+	const keys = page.keys.map((key) => key.name);
+	// One request for all the values on the page (KV allows up to 100 keys at once).
+	const values = keys.length > 0 ? await kv.get(keys, { type: "json" }) : new Map();
+
+	const notes = keys.flatMap((key) => {
+		const note = readNote(values.get(key));
+		return note
+			? [{ id: note.id, customer: note.customer, createdAt: note.createdAt, preview: makePreview(note.text) }]
+			: [];
+	});
+
+	return {
+		ok: true,
+		value: page.list_complete ? { notes } : { notes, nextCursor: page.cursor },
+	};
+}
