@@ -1,0 +1,29 @@
+﻿Step 03 evidence, produced by calling the live server with curl-style requests (not a screenshot of Claude or ChatGPT).
+Server: https://learn-mcp-step-03.learn-mcp-with-furqan.workers.dev/mcp
+Taken: 2026-12-31 10:56 UTC
+
+== resources/templates/list ==
+note://{id}  (text/plain)
+
+== resources/list (newest first) ==
+note://2go5bw99f2a-3036  |  Sara, Lahore Mart, 2026-12-31
+note://2go5bw99pzo-96dc  |  Sara, Lahore Mart, 2026-12-31
+note://2go5bw9aaa4-b31a  |  Ali, Karachi Foods, 2026-12-31
+note://2go5bw9fl4c-64fd  |  Ali, Karachi Foods, 2026-12-31
+
+== resources/read note://2go5bw99f2a-3036 ==
+Customer: Sara, Lahore Mart
+Saved: 2026-12-31T10:50:41.661Z
+Tag: urgent
+Note: Sara asked for a call back next week (the week of 4 January 2027).
+ttlMs=30000 cacheScope=private
+
+== prompts/list ==
+summarize_notes: Ask for a short summary of the saved account notes, grouped by customer, with the open follow-ups listed. Optionally limit it to one tag.
+
+== prompts/get summarize_notes (tag = follow-up) ==
+Summarize my saved account notes.
+Only use notes tagged "follow-up". list_notes shows each note's tag, so skip the others. If no note has that tag, say so and do not guess.
+Call list_notes to see them (follow nextCursor until there are no more pages), then read any note you need in full with get_note or its note:// resource.
+Group the summary by customer, and end with a short list of follow-ups that are still open.
+Keep it under 150 words. Only read: do not create, change or delete any note.
