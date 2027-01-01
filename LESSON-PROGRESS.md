@@ -1,18 +1,19 @@
 # Lesson progress (my bookmark, not graded)
 
-**Step:** 03, Resources and prompts: finished and checked; waiting for my commit and tag.
-**Done so far:** steps 00, 01 and 02 are tagged and pushed. Step 03 is live at
-`https://learn-mcp-step-03.learn-mcp-with-furqan.workers.dev/mcp`: `note://{id}` resource, `summarize_notes`
-prompt, optional note `tag`, list-changed notification. Typecheck ok, 38 tests pass. Tested in Claude
-(resource and prompt) and ChatGPT (tools; its menu shows no resources or prompts). `NOTES.md` is complete.
+**Step:** 04, Auth with Better Auth and D1 (`step-04-auth/`), deployed, now connecting Claude and ChatGPT.
+**Done so far:** steps 00 to 03 are tagged and pushed. Step 04 is live at
+`https://learn-mcp-step-04.learn-mcp-with-furqan.workers.dev/mcp` (sign-in is e-mail + password, not GitHub).
+Per-user notes, admin-only `list_company_members`, 118 tests pass, remote D1 migrated. A small hardening
+(`client_credentials` off) is done locally and still to be redeployed with my yes.
 
-**Next:** commit step 03 and `LESSON-PROGRESS.md` in GitHub Desktop, tag `step-03-done`, push. Then
-start a new session in this folder and say hi: step 04 (sign-in with Better Auth and D1) opens by itself.
-Step 04 needs a new D1 database (free plan allows 10) and has a project defence at its end.
+**Next:** commit + tag `step-04-done` + push (mine, in GitHub Desktop). Step 04 is finished except:
+(1) defence video for step 04 (mine, own voice, under 5 min, its own link in NOTES.md, one tool end to end,
+one tenant-isolation decision, one change I made): record it later together with step 08's, two separate
+videos, before 17 Jan 2027; (2) redeploy (`client_credentials` off) with my yes; (3) delete the Better Auth
+Infra keys I pasted; sync my fork with upstream. Then start a new session for step 05 and say hi.
 
 **Ideas to check again:**
-- Tools are chosen by the model, resources by the app or user, prompts by the user.
-- The list-changed notification only reaches clients with an open stream on the same handler.
+- The company and user come only from the verified token, never from a tool argument.
+- The role is read from the database on every request, so a demotion works on the next call.
 - A model can answer from its own memory and never call my tool. Check the server's record.
-- Stateless means the server code keeps nothing; the notes live in KV, a separate store.
 - Run npm commands from inside the step folder, not the repo root.
