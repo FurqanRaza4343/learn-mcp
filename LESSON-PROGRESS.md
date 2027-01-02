@@ -1,9 +1,9 @@
 # Lesson progress (my bookmark, not graded)
 
-**Step:** 06, Production data tools on Neon (`step-06-neon-production/`), not started.
-**Done so far:** steps 00 to 05 are tagged `step-NN-done`.
+**Step:** 07, Multi-tenancy (`step-07-multi-tenancy/`), not started.
+**Done so far:** steps 00 to 06 are tagged `step-NN-done`.
 
-**Next:** step 05 finished: commit, tag `step-05-done`, push (mine). Then step 06 (Hyperdrive, write tools, row-level security) in a new session.
+**Next:** step 06 done except commit: screenshots, NOTES.md, practice saved. I commit, tag `step-06-done` (and `step-05-done` on da929e0), push. Then step 07 (multi-tenancy) in a new session.
 Check again at instruction 4: the update anomaly (one of Ali's rows changed, which city is true?).
 Check again: primary key with line_no; copy on purpose vs one fact in one place; zero rows is a true answer; SQL parameters.
 

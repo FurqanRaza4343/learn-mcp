@@ -1,0 +1,10 @@
+# Local settings. .dev.vars is ignored by git: never commit it.
+# This file only shows the shape; the real value is made for you by the command below.
+
+# At least 32 random characters. It signs sessions and encrypts the token-signing keys.
+# Make a .dev.vars with a fresh one (run this in the step-06-neon-production folder, in your own terminal):
+#   node -e "require('fs').writeFileSync('.dev.vars', 'BETTER_AUTH_SECRET=' + require('crypto').randomBytes(32).toString('base64') + '\n')"
+BETTER_AUTH_SECRET=replace-with-32-or-more-random-characters
+
+# The connector role on your dev branch (npm run db:connector -- .dev.vars HYPERDRIVE_LOCAL_URL).
+HYPERDRIVE_LOCAL_URL=postgresql://stockroom_app:password@host/dbname?sslmode=require
