@@ -1,15 +1,16 @@
 # Lesson progress (my bookmark, not graded)
 
-**Step:** 07, Multi-tenancy (`step-07-multi-tenancy/`), not started.
-**Done so far:** steps 00 to 06 are tagged `step-NN-done`.
+**Step:** 07, Multi-tenancy (`step-07-multi-tenancy/`), opened 2027-01-02.
+**Done so far:** steps 00 to 06 committed and tagged (step 05's tag is spelled `Step-05-done`: fix to `step-05-done`).
 
-**Next:** step 06 done except commit: screenshots, NOTES.md, practice saved. I commit, tag `step-06-done` (and `step-05-done` on da929e0), push. Then step 07 (multi-tenancy) in a new session.
+**Next:** step 07 built, deployed and tested in both clients. Teacher talk (question 1 of 3), then I commit,
+tag `step-07-done`, push.
 Check again at instruction 4: the update anomaly (one of Ali's rows changed, which city is true?).
 Check again: primary key with line_no; copy on purpose vs one fact in one place; zero rows is a true answer; SQL parameters.
 
-**Still open from step 04 (before 17 Jan 2027):** defence video (own voice, record with step 08's, two
-videos); redeploy (`client_credentials` off) with my yes, if not done; delete the Better Auth Infra keys
-I pasted; sync my fork with upstream.
+**Still open from step 04:** defence video (own voice, record with step 08's, two videos); redeploy
+(`client_credentials` off) with my yes, if not done; delete the Better Auth Infra keys I pasted; sync my
+fork with upstream.
 
 **Ideas to check again:**
 - The company and user come only from the verified token, never from a tool argument.
